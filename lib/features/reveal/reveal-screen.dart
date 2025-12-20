@@ -47,6 +47,13 @@ class _RevealScreenState extends State<RevealScreen> {
                     } else {
                       revealed = false;
                       currentIndex++;
+                      if (currentIndex >= players.length) {
+                        Navigator.pushNamed(
+                          context,
+                          '/discussion',
+                          arguments: {'players': players},
+                        );
+                      }
                     }
                   });
                 },

@@ -12,6 +12,7 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
   late List<Player> players;
   late List<String> turns;
   int currentTurn = 0;
+  bool get isLastTurn => currentTurn == turns.length - 1;
 
   @override
   void didChangeDependencies() {
@@ -40,12 +41,18 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 40),
-            ElevatedButton(onPressed: _nextTurn, child: const Text('Next')),
+            if (isLastTurn == false) ...[
+              const SizedBox(height: 40),
+              ElevatedButton(onPressed: _nextTurn, child: const Text('Next')),
+            ],
             const SizedBox(height: 20),
             OutlinedButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/guess');
+                Navigator.pushNamed(
+                  context,
+                  '/guess',
+                  arguments: {'players': players},
+                );
               },
               child: const Text('Guess'),
             ),
