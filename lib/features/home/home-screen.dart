@@ -137,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen>
                                 colors: [Color(0xFFe94560), Color(0xFFff6b9d)],
                               ).createShader(bounds),
                           child: const Text(
-                            'IMPOSTER',
+                            'One of Us',
                             style: TextStyle(
                               fontSize: 52,
                               fontWeight: FontWeight.w900,

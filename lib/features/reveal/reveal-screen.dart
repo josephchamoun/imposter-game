@@ -61,17 +61,7 @@ class _RevealScreenState extends State<RevealScreen>
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
+
         title: Text(
           'Player ${currentIndex + 1} of ${players.length}',
           style: const TextStyle(

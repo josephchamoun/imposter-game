@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../widgets/big_button.dart';
-import '../../widgets/counter_selector.dart';
 import '../../widgets/section_title.dart';
 import '../../widgets/player_name_input.dart';
 import '../../logic/game_engine.dart';
@@ -78,23 +77,12 @@ class _SetupScreenState extends State<SetupScreen>
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: const Text(
           'Game Setup',
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 22,
+            fontSize: 20,
           ),
         ),
         centerTitle: true,
@@ -116,13 +104,13 @@ class _SetupScreenState extends State<SetupScreen>
           child: SlideTransition(
             position: _slideAnimation,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SectionTitle(text: 'Players'),
-                  const SizedBox(height: 8),
-                  CounterSelector(
+                  const SizedBox(height: 6),
+                  _buildCompactCounter(
                     title: 'Number of players',
                     value: players,
                     onDecrement:
@@ -136,10 +124,11 @@ class _SetupScreenState extends State<SetupScreen>
                             : null,
                     onIncrement: () => setState(() => players++),
                   ),
+                  const SizedBox(height: 16),
 
                   const SectionTitle(text: 'Imposters'),
-                  const SizedBox(height: 8),
-                  CounterSelector(
+                  const SizedBox(height: 6),
+                  _buildCompactCounter(
                     title: 'Number of imposters',
                     value: imposters,
                     onDecrement:
@@ -151,12 +140,13 @@ class _SetupScreenState extends State<SetupScreen>
                             ? () => setState(() => imposters++)
                             : null,
                   ),
+                  const SizedBox(height: 16),
 
                   const SectionTitle(text: 'Category'),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
+                    spacing: 8,
+                    runSpacing: 8,
                     children:
                         categories.map((category) {
                           final isSelected = selectedCategory == category;
@@ -167,8 +157,8 @@ class _SetupScreenState extends State<SetupScreen>
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 12,
+                                horizontal: 16,
+                                vertical: 10,
                               ),
                               decoration: BoxDecoration(
                                 gradient:
@@ -184,7 +174,7 @@ class _SetupScreenState extends State<SetupScreen>
                                     isSelected
                                         ? null
                                         : Colors.white.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
                                   color:
                                       isSelected
@@ -199,8 +189,8 @@ class _SetupScreenState extends State<SetupScreen>
                                             color: const Color(
                                               0xFFe94560,
                                             ).withOpacity(0.3),
-                                            blurRadius: 15,
-                                            spreadRadius: 2,
+                                            blurRadius: 12,
+                                            spreadRadius: 1,
                                           ),
                                         ]
                                         : null,
@@ -214,9 +204,9 @@ class _SetupScreenState extends State<SetupScreen>
                                         isSelected
                                             ? Colors.white
                                             : const Color(0xFFc5c6d0),
-                                    size: 20,
+                                    size: 18,
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 6),
                                   Text(
                                     category,
                                     style: TextStyle(
@@ -228,7 +218,7 @@ class _SetupScreenState extends State<SetupScreen>
                                           isSelected
                                               ? FontWeight.bold
                                               : FontWeight.w500,
-                                      fontSize: 15,
+                                      fontSize: 14,
                                     ),
                                   ),
                                 ],
@@ -237,24 +227,130 @@ class _SetupScreenState extends State<SetupScreen>
                           );
                         }).toList(),
                   ),
+                  const SizedBox(height: 16),
 
                   const SectionTitle(text: 'Player Names'),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   ...List.generate(players, (index) {
-                    return PlayerNameInput(
-                      index: index,
-                      controller: _nameControllers[index],
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: PlayerNameInput(
+                        index: index,
+                        controller: _nameControllers[index],
+                      ),
                     );
                   }),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 20),
 
                   BigButton(text: 'START ROUND', onPressed: _startGame),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactCounter({
+    required String title,
+    required int value,
+    required VoidCallback? onDecrement,
+    required VoidCallback? onIncrement,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Color(0xFFc5c6d0),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildCounterButton(
+                icon: Icons.remove_rounded,
+                onPressed: onDecrement,
+              ),
+              Container(
+                constraints: const BoxConstraints(minWidth: 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  value.toString(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              _buildCounterButton(
+                icon: Icons.add_rounded,
+                onPressed: onIncrement,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCounterButton({
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            gradient:
+                onPressed != null
+                    ? const LinearGradient(
+                      colors: [Color(0xFFe94560), Color(0xFFff6b9d)],
+                    )
+                    : null,
+            color: onPressed == null ? Colors.white.withOpacity(0.1) : null,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow:
+                onPressed != null
+                    ? [
+                      BoxShadow(
+                        color: const Color(0xFFe94560).withOpacity(0.3),
+                        blurRadius: 8,
+                        spreadRadius: 0,
+                      ),
+                    ]
+                    : null,
+          ),
+          child: Icon(
+            icon,
+            color:
+                onPressed != null
+                    ? Colors.white
+                    : Colors.white.withOpacity(0.3),
+            size: 20,
           ),
         ),
       ),
@@ -287,7 +383,7 @@ class _SetupScreenState extends State<SetupScreen>
               Expanded(
                 child: Text(
                   'Please enter all player names',
-                  style: TextStyle(fontSize: 15),
+                  style: TextStyle(fontSize: 14),
                 ),
               ),
             ],
