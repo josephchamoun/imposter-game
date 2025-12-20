@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'routes.dart';
+import '../theme/app_theme.dart';
 
 class ImposterApp extends StatelessWidget {
   const ImposterApp({super.key});
@@ -9,7 +10,7 @@ class ImposterApp extends StatelessWidget {
     return MaterialApp(
       title: 'Imposter Game',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(),
+      theme: AppTheme.darkTheme,
       routes: appRoutes,
       initialRoute: '/',
     );
