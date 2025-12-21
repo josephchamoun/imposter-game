@@ -77,6 +77,17 @@ class _SetupScreenState extends State<SetupScreen>
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () {
+            // Navigate to a specific route instead of popping.
+            // Replace '/targetRoute' with the route you want.
+            Navigator.pushNamed(context, '/');
+            // Alternatives:
+            // Navigator.pushReplacementNamed(context, '/targetRoute');
+            // Navigator.pushNamedAndRemoveUntil(context, '/targetRoute', (r) => false);
+          },
+        ),
         title: const Text(
           'Game Setup',
           style: TextStyle(

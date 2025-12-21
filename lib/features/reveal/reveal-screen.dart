@@ -58,10 +58,167 @@ class _RevealScreenState extends State<RevealScreen>
 
     return Scaffold(
       backgroundColor: const Color(0xFF1a1a2e),
+      // ...existing code...
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-
+        leadingWidth: 90,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8.0),
+          child: GestureDetector(
+            onTap: () async {
+              final doQuit = await showDialog<bool>(
+                context: context,
+                barrierDismissible: true,
+                builder:
+                    (context) => Dialog(
+                      backgroundColor: Colors.transparent,
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF1a1a2e), Color(0xFF16213e)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.4),
+                              blurRadius: 20,
+                              spreadRadius: 3,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.exit_to_app_rounded,
+                              size: 40,
+                              color: Color(0xFFe94560),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Quit setup?',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Are you sure you want to quit and return to Home?',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap:
+                                        () => Navigator.of(context).pop(false),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.05),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: Colors.white.withOpacity(0.1),
+                                        ),
+                                      ),
+                                      child: const Center(
+                                        child: Text(
+                                          'CANCEL',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap:
+                                        () => Navigator.of(context).pop(true),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFFe94560),
+                                            Color(0xFFff6b9d),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Center(
+                                        child: Text(
+                                          'QUIT',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+              );
+              if (doQuit == true) {
+                Navigator.pushNamedAndRemoveUntil(context, '/', (r) => false);
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFe94560), Color(0xFFff6b9d)],
+                ),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFe94560).withOpacity(0.4),
+                    blurRadius: 8,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(Icons.close_rounded, color: Colors.white, size: 18),
+                  SizedBox(width: 6),
+                  Text(
+                    'QUIT',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         title: Text(
           'Player ${currentIndex + 1} of ${players.length}',
           style: const TextStyle(
@@ -72,6 +229,8 @@ class _RevealScreenState extends State<RevealScreen>
         ),
         centerTitle: true,
       ),
+
+      // ...existing code...
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -144,26 +303,43 @@ class _RevealScreenState extends State<RevealScreen>
   }
 
   Widget _buildProgressIndicator(int current, int total) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(total, (index) {
-        final isActive = index <= current;
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: isActive ? 32 : 8,
-          height: 8,
-          decoration: BoxDecoration(
-            gradient:
-                isActive
-                    ? const LinearGradient(
-                      colors: [Color(0xFFe94560), Color(0xFFff6b9d)],
-                    )
-                    : null,
-            color: isActive ? null : Colors.white.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(4),
-          ),
-        );
-      }),
+    // Limit max width of each indicator based on screen width
+    final screenWidth = MediaQuery.of(context).size.width;
+    final maxIndicatorWidth = 32.0;
+    final minIndicatorWidth = 8.0;
+    final spacing = 4.0;
+
+    // Calculate dynamic width
+    double availableWidth = screenWidth - 40; // padding
+    double dynamicWidth = (availableWidth - (total - 1) * spacing) / total;
+    double indicatorWidth = dynamicWidth.clamp(
+      minIndicatorWidth,
+      maxIndicatorWidth,
+    );
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(total, (index) {
+          final isActive = index <= current;
+          return Container(
+            margin: EdgeInsets.symmetric(horizontal: spacing / 2),
+            width: isActive ? indicatorWidth : indicatorWidth / 4,
+            height: 8,
+            decoration: BoxDecoration(
+              gradient:
+                  isActive
+                      ? const LinearGradient(
+                        colors: [Color(0xFFe94560), Color(0xFFff6b9d)],
+                      )
+                      : null,
+              color: isActive ? null : Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          );
+        }),
+      ),
     );
   }
 
