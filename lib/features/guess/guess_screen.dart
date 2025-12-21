@@ -14,11 +14,15 @@ class GuessScreen extends StatefulWidget {
 class _GuessScreenState extends State<GuessScreen>
     with SingleTickerProviderStateMixin {
   late List<Player> players;
-  Player? selectedPlayer;
   late String word;
-  String? resultMessage;
-  bool guessed = false;
-  bool isCorrect = false;
+
+  int currentVoterIndex = 0;
+  Set<Player> selectedPlayers = {}; // multi-vote support
+  Map<Player, Set<Player>> votes = {}; // who voted for whom
+
+  Player get currentVoter => players[currentVoterIndex];
+
+  int get imposterCount => players.where((p) => p.isImposter).length;
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -74,37 +78,31 @@ class _GuessScreenState extends State<GuessScreen>
     super.dispose();
   }
 
-  void _submitGuess() {
-    if (selectedPlayer == null) {
+  void _submitVote() {
+    if (selectedPlayers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.warning_rounded, color: Colors.white),
-              SizedBox(width: 12),
-              Expanded(child: Text('Please select a player first')),
-            ],
-          ),
-          backgroundColor: const Color(0xFFe94560),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.all(16),
-        ),
+        const SnackBar(content: Text("Select at least one player")),
       );
       return;
     }
 
-    final correct = selectedPlayer!.isImposter;
+    // save vote
+    votes[currentVoter] = Set.from(selectedPlayers);
 
+    // If last player → go to results immediately
+    if (currentVoterIndex == players.length - 1) {
+      Navigator.pushNamed(
+        context,
+        '/result',
+        arguments: {'players': players, 'votes': votes, 'word': word},
+      );
+      return; // important: do NOT increment index
+    }
+
+    // Otherwise → move to next voter
     setState(() {
-      guessed = true;
-      isCorrect = correct;
-      resultMessage =
-          correct
-              ? 'Correct! ${selectedPlayer!.name} was the Imposter 😎'
-              : 'Wrong! ${selectedPlayer!.name} was a Regular player';
+      selectedPlayers.clear();
+      currentVoterIndex++;
     });
   }
 
@@ -116,16 +114,18 @@ class _GuessScreenState extends State<GuessScreen>
         backgroundColor: Colors.transparent,
         elevation: 0,
 
-        title: const Text(
-          'Guess the Imposter',
-          style: TextStyle(
+        title: Text(
+          'Guess the Imposter \n Pass the phone to ${currentVoter.name}',
+          style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 22,
           ),
         ),
+
         centerTitle: true,
       ),
+
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -189,6 +189,7 @@ class _GuessScreenState extends State<GuessScreen>
                   const SizedBox(height: 24),
 
                   // Grid of players
+                  // Grid of players
                   Expanded(
                     child: GridView.builder(
                       gridDelegate:
@@ -201,18 +202,20 @@ class _GuessScreenState extends State<GuessScreen>
                       itemCount: players.length,
                       itemBuilder: (context, index) {
                         final player = players[index];
-                        final isSelected = selectedPlayer == player;
+                        final isSelected = selectedPlayers.contains(player);
 
                         return GestureDetector(
-                          onTap:
-                              guessed
-                                  ? null
-                                  : () {
-                                    setState(() {
-                                      selectedPlayer = player;
-                                      resultMessage = null;
-                                    });
-                                  },
+                          onTap: () {
+                            setState(() {
+                              if (selectedPlayers.contains(player)) {
+                                selectedPlayers.remove(player);
+                              } else {
+                                if (selectedPlayers.length < imposterCount) {
+                                  selectedPlayers.add(player);
+                                }
+                              }
+                            });
+                          },
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             decoration: BoxDecoration(
@@ -237,56 +240,23 @@ class _GuessScreenState extends State<GuessScreen>
                                         : Colors.white.withOpacity(0.1),
                                 width: isSelected ? 2 : 1,
                               ),
-                              boxShadow:
-                                  isSelected
-                                      ? [
-                                        BoxShadow(
-                                          color: const Color(
-                                            0xFFe94560,
-                                          ).withOpacity(0.4),
-                                          blurRadius: 20,
-                                          spreadRadius: 2,
-                                        ),
-                                      ]
-                                      : null,
                             ),
-                            child: Stack(
-                              children: [
-                                Center(
-                                  child: Text(
-                                    player.name,
-                                    style: TextStyle(
-                                      color:
-                                          isSelected
-                                              ? Colors.white
-                                              : const Color(0xFFc5c6d0),
-                                      fontSize: 18,
-                                      fontWeight:
-                                          isSelected
-                                              ? FontWeight.bold
-                                              : FontWeight.w500,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
+                            child: Center(
+                              child: Text(
+                                player.name,
+                                style: TextStyle(
+                                  color:
+                                      isSelected
+                                          ? Colors.white
+                                          : const Color(0xFFc5c6d0),
+                                  fontSize: 18,
+                                  fontWeight:
+                                      isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.w500,
                                 ),
-                                if (isSelected)
-                                  Positioned(
-                                    top: 8,
-                                    right: 8,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.2),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.check_rounded,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           ),
                         );
@@ -296,85 +266,13 @@ class _GuessScreenState extends State<GuessScreen>
 
                   const SizedBox(height: 20),
 
-                  // Result message
-                  if (guessed && resultMessage != null)
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      margin: const EdgeInsets.only(bottom: 20),
-                      decoration: BoxDecoration(
-                        gradient:
-                            isCorrect
-                                ? const LinearGradient(
-                                  colors: [
-                                    Color(0xFF00d2ff),
-                                    Color(0xFF3a7bd5),
-                                  ],
-                                )
-                                : const LinearGradient(
-                                  colors: [
-                                    Color(0xFFe94560),
-                                    Color(0xFFff6b9d),
-                                  ],
-                                ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (isCorrect
-                                    ? const Color(0xFF00d2ff)
-                                    : const Color(0xFFe94560))
-                                .withOpacity(0.4),
-                            blurRadius: 20,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isCorrect
-                                ? Icons.celebration_rounded
-                                : Icons.close_rounded,
-                            color: Colors.white,
-                            size: 32,
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              resultMessage!,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
                   // Guess button
-                  if (!guessed)
-                    _buildButton(
-                      text: 'SUBMIT GUESS',
-                      icon: Icons.how_to_vote_rounded,
-                      onPressed: selectedPlayer != null ? _submitGuess : null,
-                      enabled: selectedPlayer != null,
-                    ),
-
-                  // View Results button
-                  if (guessed)
-                    _buildButton(
-                      text: 'VIEW RESULTS',
-                      icon: Icons.emoji_events_rounded,
-                      onPressed: () {
-                        Navigator.pushNamed(
-                          context,
-                          '/result',
-                          arguments: {'players': players, 'word': word},
-                        );
-                      },
-                      enabled: true,
-                    ),
+                  _buildButton(
+                    text: 'SUBMIT VOTE',
+                    icon: Icons.how_to_vote_rounded, // <--- ADD THIS
+                    onPressed: selectedPlayers.isNotEmpty ? _submitVote : null,
+                    enabled: selectedPlayers.isNotEmpty,
+                  ),
 
                   const SizedBox(height: 40),
                 ],

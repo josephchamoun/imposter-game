@@ -117,8 +117,11 @@ class _SetupScreenState extends State<SetupScreen>
                         players > 3
                             ? () => setState(() {
                               players--;
-                              if (imposters >= players) {
-                                imposters = players - 1;
+                              if (imposters >= (players) / 2) {
+                                imposters =
+                                    players % 2 == 0
+                                        ? ((players / 2) - 1).toInt()
+                                        : (players / 2).floor();
                               }
                             })
                             : null,
@@ -136,9 +139,13 @@ class _SetupScreenState extends State<SetupScreen>
                             ? () => setState(() => imposters--)
                             : null,
                     onIncrement:
-                        imposters < players - 1
-                            ? () => setState(() => imposters++)
-                            : null,
+                        players % 2 == 0
+                            ? (imposters < (players / 2) - 1
+                                ? () => setState(() => imposters++)
+                                : null)
+                            : (imposters < (players / 2).floor()
+                                ? () => setState(() => imposters++)
+                                : null),
                   ),
                   const SizedBox(height: 16),
 

@@ -28,13 +28,21 @@ final Map<String, WidgetBuilder> appRoutes = {
   '/result': (context) {
     final args =
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+
     final players =
         (args != null && args['players'] is List)
             ? List<Player>.from(args['players'] as List<dynamic>)
             : <Player>[];
+
     final word =
         (args != null && args['word'] is String) ? args['word'] as String : '';
-    return ResultScreen(players: players, word: word);
+
+    final votes =
+        (args != null && args['votes'] is Map<Player, Set<Player>>)
+            ? args['votes'] as Map<Player, Set<Player>>
+            : <Player, Set<Player>>{};
+
+    return ResultScreen(players: players, word: word, votes: votes);
   },
 };
 // ...existing code...

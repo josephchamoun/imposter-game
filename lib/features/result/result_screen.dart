@@ -3,9 +3,15 @@ import '../../models/player.dart';
 
 class ResultScreen extends StatefulWidget {
   final List<Player> players;
+  final Map<Player, Set<Player>> votes;
   final String word;
 
-  const ResultScreen({super.key, required this.players, required this.word});
+  const ResultScreen({
+    super.key,
+    required this.players,
+    required this.votes,
+    required this.word,
+  });
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -17,10 +23,15 @@ class _ResultScreenState extends State<ResultScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
+  late Map<Player, int> voteCount;
+  late List<Player> eliminatedPlayers;
+  late bool regularsWin;
+
   @override
   void initState() {
     super.initState();
 
+    // Animation setup
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 1000),
       vsync: this,
@@ -38,6 +49,33 @@ class _ResultScreenState extends State<ResultScreen>
     );
 
     _animationController.forward();
+
+    // Count votes
+    voteCount = {};
+    for (var player in widget.players) {
+      voteCount[player] = 0;
+    }
+    widget.votes.forEach((voter, votedPlayers) {
+      for (var p in votedPlayers) {
+        voteCount[p] = (voteCount[p] ?? 0) + 1;
+      }
+    });
+
+    // Determine eliminated players (most votes)
+    int maxVotes =
+        voteCount.values.isEmpty
+            ? 0
+            : voteCount.values.reduce((a, b) => a > b ? a : b);
+    eliminatedPlayers =
+        voteCount.entries
+            .where((entry) => entry.value == maxVotes)
+            .map((entry) => entry.key)
+            .toList();
+
+    // Determine winner
+    // If any imposters remain in the game → imposters win
+    bool impostersEliminated = eliminatedPlayers.every((p) => p.isImposter);
+    regularsWin = impostersEliminated;
   }
 
   @override
@@ -48,24 +86,11 @@ class _ResultScreenState extends State<ResultScreen>
 
   @override
   Widget build(BuildContext context) {
-    final routeArgs =
-        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-    final displayWord =
-        widget.word.isNotEmpty
-            ? widget.word
-            : (routeArgs != null && routeArgs['word'] is String
-                ? routeArgs['word'] as String
-                : '');
-
-    final imposters = widget.players.where((p) => p.isImposter).toList();
-    final regulars = widget.players.where((p) => !p.isImposter).toList();
-
     return Scaffold(
       backgroundColor: const Color(0xFF1a1a2e),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-
         title: const Text(
           'Round Results',
           style: TextStyle(
@@ -96,17 +121,23 @@ class _ResultScreenState extends State<ResultScreen>
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  // Trophy header
+                  // Winner header
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFe94560), Color(0xFFff6b9d)],
+                      gradient: LinearGradient(
+                        colors:
+                            regularsWin
+                                ? [Color(0xFF00d2ff), Color(0xFF3a7bd5)]
+                                : [Color(0xFFe94560), Color(0xFFff6b9d)],
                       ),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFe94560).withOpacity(0.5),
+                          color: (regularsWin
+                                  ? Color(0xFF00d2ff)
+                                  : Color(0xFFe94560))
+                              .withOpacity(0.5),
                           blurRadius: 25,
                           spreadRadius: 3,
                         ),
@@ -114,22 +145,25 @@ class _ResultScreenState extends State<ResultScreen>
                     ),
                     child: Column(
                       children: [
-                        const Icon(
-                          Icons.emoji_events_rounded,
+                        Icon(
+                          regularsWin
+                              ? Icons.emoji_events_rounded
+                              : Icons.dangerous_rounded,
                           size: 60,
                           color: Colors.white,
                         ),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Game Over!',
-                          style: TextStyle(
+                        Text(
+                          regularsWin
+                              ? 'Regular Players Win!'
+                              : 'Imposters Win!',
+                          style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
-                            letterSpacing: 1,
                           ),
                         ),
-                        if (displayWord.isNotEmpty) ...[
+                        if (widget.word.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -141,7 +175,7 @@ class _ResultScreenState extends State<ResultScreen>
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              'Word: "$displayWord"',
+                              'Word: "${widget.word}"',
                               style: const TextStyle(
                                 fontSize: 18,
                                 color: Colors.white,
@@ -156,36 +190,114 @@ class _ResultScreenState extends State<ResultScreen>
 
                   const SizedBox(height: 24),
 
-                  // Results list
+                  // Votes section
                   Expanded(
                     child: ListView(
-                      children: [
-                        // Imposters section
-                        _buildSectionHeader(
-                          'Imposters',
-                          Icons.dangerous_rounded,
-                          true,
-                        ),
-                        const SizedBox(height: 12),
-                        ...imposters.map(
-                          (player) =>
-                              _buildPlayerCard(player, displayWord, true),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        // Regular players section
-                        _buildSectionHeader(
-                          'Regular Players',
-                          Icons.check_circle_rounded,
-                          false,
-                        ),
-                        const SizedBox(height: 12),
-                        ...regulars.map(
-                          (player) =>
-                              _buildPlayerCard(player, displayWord, false),
-                        ),
-                      ],
+                      children:
+                          widget.players.map((player) {
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                gradient:
+                                    player.isImposter
+                                        ? LinearGradient(
+                                          colors: [
+                                            const Color(
+                                              0xFF8B0000,
+                                            ).withOpacity(0.3),
+                                            const Color(
+                                              0xFFe94560,
+                                            ).withOpacity(0.2),
+                                          ],
+                                        )
+                                        : LinearGradient(
+                                          colors: [
+                                            const Color(
+                                              0xFF00d2ff,
+                                            ).withOpacity(0.2),
+                                            const Color(
+                                              0xFF3a7bd5,
+                                            ).withOpacity(0.1),
+                                          ],
+                                        ),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color:
+                                      player.isImposter
+                                          ? const Color(
+                                            0xFFe94560,
+                                          ).withOpacity(0.5)
+                                          : const Color(
+                                            0xFF00d2ff,
+                                          ).withOpacity(0.5),
+                                  width: 2,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 24,
+                                    backgroundColor:
+                                        player.isImposter
+                                            ? Colors.redAccent
+                                            : Colors.blueAccent,
+                                    child: Icon(
+                                      player.isImposter
+                                          ? Icons.dangerous_rounded
+                                          : Icons.person,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          player.name,
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Votes: ${voteCount[player] ?? 0}',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.white70,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (eliminatedPlayers.contains(player))
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.orangeAccent,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Text(
+                                        'ELIMINATED',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
                     ),
                   ),
 
@@ -247,123 +359,6 @@ class _ResultScreenState extends State<ResultScreen>
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title, IconData icon, bool isImposter) {
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 24,
-          decoration: BoxDecoration(
-            gradient:
-                isImposter
-                    ? const LinearGradient(
-                      colors: [Color(0xFF8B0000), Color(0xFFe94560)],
-                    )
-                    : const LinearGradient(
-                      colors: [Color(0xFF00d2ff), Color(0xFF3a7bd5)],
-                    ),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Icon(icon, color: Colors.white, size: 24),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPlayerCard(Player player, String displayWord, bool isImposter) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient:
-            isImposter
-                ? LinearGradient(
-                  colors: [
-                    const Color(0xFF8B0000).withOpacity(0.3),
-                    const Color(0xFFe94560).withOpacity(0.2),
-                  ],
-                )
-                : LinearGradient(
-                  colors: [
-                    const Color(0xFF00d2ff).withOpacity(0.2),
-                    const Color(0xFF3a7bd5).withOpacity(0.1),
-                  ],
-                ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color:
-              isImposter
-                  ? const Color(0xFFe94560).withOpacity(0.5)
-                  : const Color(0xFF00d2ff).withOpacity(0.5),
-          width: 2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient:
-                  isImposter
-                      ? const LinearGradient(
-                        colors: [Color(0xFF8B0000), Color(0xFFe94560)],
-                      )
-                      : const LinearGradient(
-                        colors: [Color(0xFF00d2ff), Color(0xFF3a7bd5)],
-                      ),
-            ),
-            child: Icon(
-              isImposter ? Icons.dangerous_rounded : Icons.check_circle_rounded,
-              color: Colors.white,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  player.name,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isImposter ? 'IMPOSTER 😈' : 'Word: "$displayWord"',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color:
-                        isImposter
-                            ? const Color(0xFFff6b9d)
-                            : const Color(0xFF00d2ff),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
